@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>辦公室飲料訂購系統 (即時連線版)</title>
+<style>
+:root {
+  --bg:#ffffff; --bg2:#f5f4f0; --bg3:#eceae4;
+  --text:#1a1a1a; --text2:#6b6b6b; --text3:#9a9a9a;
+  --border:rgba(0,0,0,0.12); --border2:rgba(0,0,0,0.22);
+  --radius:8px; --radius-lg:12px;
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#1e1e1e;--bg2:#282828;--bg3:#323232;--text:#f0f0f0;--text2:#a0a0a0;--text3:#6a6a6a;--border:rgba(255,255,255,0.12);--border2:rgba(255,255,255,0.22);}
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft JhengHei",sans-serif;background:var(--bg3);color:var(--text);min-height:100vh;padding:12px}
+.app{max-width:760px;margin:0 auto;background:var(--bg);border-radius:var(--radius-lg);padding:18px;border:0.5px solid var(--border)}
+
+/* HEADER */
+.header{display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:0.5px solid var(--border)}
+.logo-icon{width:38px;height:38px;background:#E8F5FF;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:22px}
+.logo-text{font-size:16px;font-weight:700}
+.logo-sub{font-size:11px;color:var(--text2);margin-top:2px}
+
+/* DELIVERY BAR */
+.delivery-bar{display:flex;align-items:center;gap:8px;background:var(--bg2);border-radius:var(--radius);padding:7px 12px;margin-bottom:14px;flex-wrap:wrap}
+.delivery-bar label{font-size:12px;color:var(--text2);white-space:nowrap}
+.delivery-bar input[type=number], .delivery-bar input[type=time]{font-size:13px;font-weight:600;background:var(--bg);border:0.5px solid var(--border2);border-radius:6px;padding:3px 6px;color:var(--text)}
+.delivery-bar input[type=number]{width:76px;text-align:right;}
+.dp{flex:1;min-width:60px;background:var(--border);border-radius:4px;height:6px;overflow:hidden}
+.df{height:100%;background:#4a90e2;border-radius:4px;transition:width .3s}
+.ds{font-size:12px;font-weight:600;white-space:nowrap}
+
+/* SHOP SELECT */
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:6px}
+.shop-card{border:2px solid var(--border);border-radius:var(--radius-lg);padding:14px 12px;cursor:pointer;transition:all .15s;text-align:center;background:var(--bg)}
+.shop-card:hover{border-color:var(--shop-color,#4a90e2);background:var(--shop-bg,#EEF4FF)}
+.shop-card.active{border-color:var(--shop-color,#4a90e2);background:var(--shop-bg,#EEF4FF)}
+.shop-emoji{font-size:28px;display:block;margin-bottom:6px}
+.shop-name{font-size:14px;font-weight:700}
+
+/* CAT TABS */
+.cat-tabs{display:flex;gap:5px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px;scrollbar-width:none;padding-top:14px}
+.cat-tabs::-webkit-scrollbar{display:none}
+.cat-tab{font-size:12px;padding:5px 12px;border-radius:20px;border:0.5px solid var(--border2);background:var(--bg);color:var(--text2);cursor:pointer;white-space:nowrap;transition:all .15s}
+.cat-tab.active{color:#fff;border-color:var(--shop-active-color,#4a90e2);background:var(--shop-active-color,#4a90e2)}
+
+/* MENU GRID */
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:7px;margin-bottom:18px}
+.drink-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:9px 11px;cursor:pointer;transition:all .15s;position:relative}
+.drink-card:hover{border-color:var(--shop-active-color,#4a90e2);background:var(--shop-bg,#EEF4FF)}
+.drink-card.rec::after{content:'★';position:absolute;top:7px;right:8px;font-size:12px;color:#f5a623}
+.drink-name{font-size:12px;font-weight:700;margin-bottom:3px;padding-right:18px;line-height:1.3}
+.drink-price{font-size:11px;color:var(--shop-active-color,#4a90e2);font-weight:600;margin-bottom:2px}
+.drink-desc{font-size:10px;color:var(--text3);line-height:1.3}
+.limited-badge{display:inline-block;font-size:9px;padding:1px 5px;border-radius:8px;background:#FFF3CD;color:#856404;font-weight:600;margin-bottom:3px}
+
+/* ORDERS */
+.sec-title{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.orders-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:12px}
+.order-row{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:8px;align-items:center;padding:9px 12px;border-bottom:0.5px solid var(--border)}
+.order-row:last-child{border-bottom:none}
+.order-row:hover{background:var(--bg2)}
+.av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0}
+.on{font-size:13px;font-weight:600}
+.od{font-size:11px;color:var(--text2);margin-top:1px}
+.shop-badge{font-size:9px;padding:1px 5px;border-radius:6px;font-weight:600;margin-top:2px;display:inline-block}
+.op{font-size:13px;font-weight:700;white-space:nowrap}
+.bedit{background:none;border:none;cursor:pointer;color:#4a90e2;font-size:13px;padding:3px 5px;border-radius:5px;transition:all .12s}
+.bedit:hover{background:#EEF4FF}
+.bdel{background:none;border:none;cursor:pointer;color:var(--text3);font-size:14px;padding:3px 5px;border-radius:5px;transition:all .12s}
+.bdel:hover{color:#E24B4A;background:#FCEBEB}
+.empty{text-align:center;padding:1.8rem;color:var(--text2);font-size:13px}
+
+/* SUMMARY */
+.summary{background:var(--bg2);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:12px}
+.met-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.met{background:var(--bg);border-radius:var(--radius);padding:10px 12px}
+.ml{font-size:11px;color:var(--text2);margin-bottom:3px}
+.mv{font-size:19px;font-weight:700}
+.bk{font-size:13px;margin-bottom:4px}
+.bkr{display:flex;justify-content:space-between;padding:4px 0;border-bottom:0.5px solid var(--border)}
+.bkr:last-child{border-bottom:none}
+.bkr span:first-child{color:var(--text2)}
+.totrow{display:flex;justify-content:space-between;align-items:center;padding-top:10px;margin-top:8px;border-top:0.5px solid var(--border2)}
+.totlb{font-size:14px;font-weight:700}
+.totam{font-size:24px;font-weight:700;color:#2d7a4f}
+.action-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.abtn{padding:10px 8px;font-size:12px;font-weight:600;cursor:pointer;border-radius:var(--radius);border:0.5px solid var(--border2);background:var(--bg);color:var(--text);transition:all .15s;text-align:center}
+.abtn:hover{background:var(--bg3)}
+.abtn.primary{background:#25D366;color:#fff;border-color:#25D366}
+.abtn.primary:hover{background:#1ebe5a}
+.abtn.secondary{background:#4a90e2;color:#fff;border-color:#4a90e2}
+.abtn.secondary:hover{background:#3a80d2}
+
+/* PRINT AREA */
+@media print{
+  body{background:#fff;padding:0}
+  .app{border:none;box-shadow:none;padding:10px;max-width:100%}
+  .no-print{display:none!important}
+  .print-only{display:block!important}
+  .order-row .bedit,.order-row .bdel{display:none}
+  .delivery-bar,.shop-grid,.cat-tabs,.menu-grid,.action-btns .abtn:not(.print-btn){display:none}
+}
+.print-only{display:none}
+
+/* OVERLAY / MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:200;align-items:center;justify-content:center}
+.overlay.show{display:flex}
+.modal{background:var(--bg);border-radius:var(--radius-lg);padding:20px;width:340px;max-width:95vw;border:0.5px solid var(--border);max-height:90vh;overflow-y:auto}
+.modal-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
+.modal-drink{font-size:16px;font-weight:700}
+.modal-shop{font-size:11px;color:var(--text2);margin-top:2px}
+.modal-price{font-size:13px;font-weight:700;margin-top:4px}
+.modal-close{background:none;border:none;cursor:pointer;font-size:20px;color:var(--text2);width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;flex-shrink:0}
+.modal-close:hover{background:var(--bg2)}
+.modal label{font-size:12px;color:var(--text2);display:block;margin-bottom:5px}
+.modal input[type=text]{width:100%;font-size:13px;margin-bottom:12px;background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--radius);padding:8px 10px;color:var(--text)}
+.modal input[type=text]:focus{outline:none;border-color:#4a90e2}
+.size-row{display:grid;gap:6px;margin-bottom:12px}
+.size-btn{padding:9px;border-radius:var(--radius);border:0.5px solid var(--border2);cursor:pointer;background:var(--bg);text-align:center;transition:all .12s}
+.size-btn:hover{border-color:#4a90e2}
+.size-btn.sel{background:#EEF4FF;border-color:#4a90e2}
+.size-btn.disabled{opacity:.35;cursor:not-allowed}
+.size-btn .sz{font-size:13px;font-weight:600;color:var(--text)}
+.size-btn .sp{font-size:12px;color:#4a90e2;font-weight:600;margin-top:2px}
+.opt-group{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.opt-btn{font-size:11px;padding:4px 9px;border-radius:20px;border:0.5px solid var(--border2);cursor:pointer;background:var(--bg);color:var(--text2);transition:all .12s}
+.opt-btn:hover{border-color:#4a90e2}
+.opt-btn.sel{background:#EEF4FF;border-color:#4a90e2;color:#4a90e2;font-weight:600}
+.ice-sugar-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.divider{height:0.5px;background:var(--border);margin:10px 0}
+.extras-title{font-size:12px;color:var(--text2);margin-bottom:6px}
+.ext-grid{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
+.ext-chip{font-size:11px;padding:4px 9px;border-radius:20px;border:0.5px solid var(--border2);cursor:pointer;background:var(--bg);color:var(--text2);transition:all .12s}
+.ext-chip:hover{border-color:#f5a623}
+.ext-chip.sel{background:#FFF8E8;border-color:#f5a623;color:#c47a00;font-weight:600}
+.modal-footer{display:flex;gap:8px;margin-top:8px}
+.btn-cancel{flex:1;padding:10px;font-size:13px;cursor:pointer;border-radius:var(--radius);border:0.5px solid var(--border2);background:none;color:var(--text2)}
+.btn-confirm{flex:2;padding:10px;font-size:13px;font-weight:700;cursor:pointer;border-radius:var(--radius);border:none;background:#4a90e2;color:#fff;transition:opacity .15s}
+.btn-confirm:hover{opacity:.88}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999;white-space:nowrap}
+.toast.show{opacity:1}
+.qty-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.qty-label{font-size:12px;color:var(--text2)}
+.qty-btns{display:flex;align-items:center;gap:6px}
+.qty-btn{width:28px;height:28px;border-radius:50%;border:0.5px solid var(--border2);background:var(--bg);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:var(--text);font-weight:700}
+.qty-btn:hover{background:var(--bg2)}
+.qty-val{font-size:15px;font-weight:700;min-width:20px;text-align:center}
+</style>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-database-compat.js"></script>
+
+</head>
+<body>
+<div class="app">
+
+  <div class="header no-print">
+    <div class="logo-icon">🧋</div>
+    <div>
+      <div class="logo-text">辦公室飲料訂購系統</div>
+      <div class="logo-sub">選店家 → 點飲品 → 客製化 → 統整送出</div>
+    </div>
+  </div>
+
+  <div class="delivery-bar no-print">
+    <span>🛵</span>
+    <label for="minOrder">外送達標 $</label>
+    <input type="number" id="minOrder" value="200" min="0" step="10" oninput="updateDelivery()">
+    
+    <span style="margin-left: 10px;">⏰</span>
+    <label for="deadlineTime">收單時間</label>
+    <input type="time" id="deadlineTime" onchange="checkTimeLock()">
+    <span id="lockStatus" style="color: #E24B4A; font-weight: bold; font-size: 12px; margin-left: 5px;"></span>
+
+    <div class="dp"><div class="df" id="df" style="width:0%"></div></div>
+    <div class="ds" id="ds" style="color:var(--text3)">—</div>
+  </div>
+
+  <div class="sec-title no-print">選擇飲料店</div>
+  <div class="shop-grid no-print" id="shopGrid"></div>
+
+  <div id="menuArea" style="display:none">
+    <div class="cat-tabs no-print" id="catTabs"></div>
+    <div class="menu-grid no-print" id="menuGrid"></div>
+  </div>
+
+  <div class="sec-title">目前訂單</div>
+  <div class="orders-card" id="orderList">
+    <div class="empty">👆 載入訂單中...</div>
+  </div>
+
+  <div id="summaryWrap" style="display:none">
+    <div class="summary">
+      <div class="met-grid" id="metGrid"></div>
+      <div class="bk" id="bkDiv"></div>
+      <div class="totrow">
+        <span class="totlb">訂單總金額</span>
+        <span class="totam" id="totAm">$0</span>
+      </div>
+    </div>
+    <div class="action-btns">
+      <button class="abtn" onclick="copyLine()">📋 複製摘要</button>
+      <button class="abtn secondary" onclick="copyLineMsg()">💬 傳 LINE</button>
+      <button class="abtn" onclick="window.print()">🖨️ 列印</button>
+    </div>
+  </div>
+
+  <div class="print-only" id="printHeader" style="margin-bottom:12px">
+    <h2 style="font-size:16px;font-weight:700">辦公室飲料訂單</h2>
+    <p id="printMeta" style="font-size:12px;color:#666;margin-top:4px"></p>
+  </div>
+
+</div><div class="overlay" id="overlay" onclick="handleOverlayClick(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-drink" id="mdDrink"></div>
+        <div class="modal-shop" id="mdShop"></div>
+        <div class="modal-price" id="mdPrice"></div>
+      </div>
+      <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    </div>
+    <label>同仁姓名</label>
+    <input type="text" id="mName" placeholder="請輸入姓名">
+    <label>杯型</label>
+    <div class="size-row" id="sizeRow" style="grid-template-columns:repeat(auto-fit,minmax(80px,1fr))"></div>
+    <div class="qty-row">
+      <span class="qty-label">數量</span>
+      <div class="qty-btns">
+        <button class="qty-btn" onclick="changeQty(-1)">−</button>
+        <span class="qty-val" id="qtyVal">1</span>
+        <button class="qty-btn" onclick="changeQty(1)">+</button>
+      </div>
+    </div>
+    <div class="ice-sugar-row">
+      <div><label>冰塊</label><div class="opt-group" id="iceGrp"></div></div>
+      <div><label>糖度</label><div class="opt-group" id="sugarGrp"></div></div>
+    </div>
+    <div id="extrasSection">
+      <div class="divider"></div>
+      <div class="extras-title" id="extrasTitle">➕ 加料</div>
+      <div class="ext-grid" id="extGrid"></div>
+    </div>
+    <label>備註</label>
+    <input type="text" id="mNote" placeholder="特殊需求">
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModalDirect()">取消</button>
+      <button class="btn-confirm" id="confirmBtn" onclick="confirmOrder()">加入訂單</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// SHOP DATA (保持不變)
+// ============================================================
+const SHOPS = {
+  kebuke: {
+    name:'可不可熟成茶行',emoji:'🍵',color:'#0F6E56',bg:'#E1F5EE',
+    ice:['正常冰','少冰','微冰','去冰'],
+    sugar:['全糖','少糖','半糖','微糖','一分糖','無糖'],
+    extras:[
+      {name:'白玉',price:10},{name:'水玉',price:10},
+      {name:'墨玉',price:15},{name:'春梅凍',price:15},{name:'榛果薑蔈凍',price:15}
+    ],
+    cats:['乾好茶','乾手作','乾好眠','乾鮮奶茶','乾奶茶','乾厚乳','乾冬瓜','乾冰淇淋'],
+    menu:[
+      {cat:'乾好茶',name:'熟成紅茶',sizes:{M:30,L:35},rec:false,desc:'經典帶果香紅茶'},
+      {cat:'乾好茶',name:'麗春紅茶',sizes:{M:30,L:35},rec:false,desc:'花香調斯里蘭卡紅茶'},
+      {cat:'乾好茶',name:'春芽綠茶',sizes:{M:30,L:35},rec:false,desc:'經典清新綠茶'},
+      {cat:'乾好茶',name:'半熟烏龍',sizes:{M:35,L:40},rec:false,desc:'烏龍茶'},
+      {cat:'乾好茶',name:'胭脂紅茶',sizes:{M:40,L:45},rec:true,desc:'蜜桃風味熱門紅茶'},
+      {cat:'乾好茶',name:'茶花輕焙烏龍',sizes:{M:40,L:45},rec:false,desc:'輕焙火茶香'},
+      {cat:'乾手作',name:'熟檸紅茶',sizes:{M:40,L:50},rec:false,desc:'手作檸檬紅茶'},
+      {cat:'乾手作',name:'春檸綠茶',sizes:{M:40,L:50},rec:false,desc:'手作檸檬綠茶'},
+      {cat:'乾手作',name:'春梅冰茶',sizes:{M:45,L:55},rec:false,desc:'冬瓜茶加完熟青梅'},
+      {cat:'乾手作',name:'太妃熟成',sizes:{M:45,L:50},rec:false,desc:'太妃糖風味'},
+      {cat:'乾手作',name:'金蜜熟成',sizes:{M:48,L:58},rec:true,desc:'100% 蜂蜜風味'},
+      {cat:'乾手作',name:'胭脂多多',sizes:{M:50,L:60},rec:false,desc:'蜜桃紅茶加養樂多'},
+      {cat:'乾手作',name:'茶花烏龍多多',sizes:{M:50,L:60},rec:false,desc:'清爽多多風味'},
+      {cat:'乾手作',name:'茶花烏龍梅',sizes:{M:50,L:60},rec:false,desc:'酸甜梅子風味'},
+      {cat:'乾手作',name:'蘋果麗春',sizes:{M:59,L:69},rec:false,desc:'蘋果珍寶限定',limited:true},
+      {cat:'乾手作',name:'蘋果春芽',sizes:{M:59,L:69},rec:false,desc:'蘋果珍寶限定',limited:true},
+      {cat:'乾手作',name:'蘋果茶花烏龍',sizes:{M:65,L:75},rec:true,desc:'蘋果珍寶限定',limited:true},
+      {cat:'乾好眠',name:'輕纖榖奈茶',sizes:{M:35,L:45},rec:false,desc:'無咖啡因'},
+      {cat:'乾好眠',name:'榖奈冷露',sizes:{M:40,L:50},rec:false,desc:'無咖啡因'},
+      {cat:'乾好眠',name:'榖奈歐蕾',sizes:{M:59,L:69},rec:false,desc:'無咖啡因奶茶'},
+      {cat:'乾好眠',name:'金蜜檸檬',sizes:{M:48,L:58},rec:true,desc:'100% 蜂蜜，無咖啡因'},
+      {cat:'乾鮮奶茶',name:'熟成歐蕾',sizes:{M:55,L:65},rec:false,desc:'經典招牌鮮奶茶'},
+      {cat:'乾鮮奶茶',name:'冷露歐蕾',sizes:{M:55,L:65},rec:false,desc:'冷露風味鮮奶茶'},
+      {cat:'乾鮮奶茶',name:'胭脂歐蕾',sizes:{M:59,L:69},rec:false,desc:'蜜桃風味鮮奶茶'},
+      {cat:'乾鮮奶茶',name:'半熟烏龍歐蕾',sizes:{M:59,L:69},rec:false,desc:'烏龍鮮奶茶'},
+      {cat:'乾鮮奶茶',name:'金蜜歐蕾',sizes:{M:60,L:70},rec:true,desc:'100% 蜂蜜鮮奶茶'},
+      {cat:'乾鮮奶茶',name:'白玉歐蕾',sizes:{M:60,L:70},rec:false,desc:'鮮奶茶加白玉珍珠'},
+      {cat:'乾鮮奶茶',name:'鷺鷥歐蕾',sizes:{M:60,L:70},rec:false,desc:'鮮奶茶'},
+      {cat:'乾鮮奶茶',name:'熟成榛果歐蕾',sizes:{M:60,L:70},rec:false,desc:'榛果鮮奶茶'},
+      {cat:'乾鮮奶茶',name:'墨玉鷺鷥歐蕾',sizes:{M:70,L:80},rec:false,desc:'招牌鮮奶茶'},
+      {cat:'乾奶茶',name:'熟成奶茶',sizes:{M:45,L:55},rec:false,desc:'無咖啡因可選'},
+      {cat:'乾奶茶',name:'春芽奶茶',sizes:{M:45,L:55},rec:false,desc:'無咖啡因可選'},
+      {cat:'乾奶茶',name:'胭脂奶茶',sizes:{M:50,L:60},rec:false,desc:'蜜桃風味奶茶'},
+      {cat:'乾奶茶',name:'白玉奶茶',sizes:{M:50,L:60},rec:true,desc:'珍珠奶茶'},
+      {cat:'乾厚乳',name:'半熟烏龍厚乳',sizes:{M:59,L:69},rec:false,desc:'烏龍厚奶茶'},
+      {cat:'乾厚乳',name:'茶花烏龍厚乳',sizes:{M:59,L:69},rec:true,desc:'茶花烏龍厚奶茶'},
+      {cat:'乾厚乳',name:'生茶烏龍厚乳',sizes:{M:67,L:79},rec:false,desc:'生茶風味厚奶茶'},
+      {cat:'乾厚乳',name:'蘋果春芽厚乳',sizes:{L:69},rec:false,desc:'蘋果限定，僅大杯',limited:true},
+      {cat:'乾冬瓜',name:'雪花冷露',sizes:{M:30,L:35},rec:false,desc:'無咖啡因'},
+      {cat:'乾冬瓜',name:'熟成冷露',sizes:{M:35,L:40},rec:false,desc:''},
+      {cat:'乾冬瓜',name:'春芽冷露',sizes:{M:35,L:40},rec:false,desc:'綠茶加冬瓜茶'},
+      {cat:'乾冬瓜',name:'半熟烏龍冷露',sizes:{M:40,L:45},rec:false,desc:''},
+      {cat:'乾冬瓜',name:'胭脂冷露',sizes:{M:40,L:45},rec:false,desc:'蜜桃風味'},
+      {cat:'乾冬瓜',name:'檸檬冷露',sizes:{M:45,L:55},rec:false,desc:''},
+      {cat:'乾冰淇淋',name:'雪藏紅茶',sizes:{L:60},rec:false,desc:'僅大杯'},
+      {cat:'乾冰淇淋',name:'雪藏奶茶',sizes:{L:69},rec:false,desc:'僅大杯'},
+    ]
+  },
+  macu: {
+    name:'麻古茶坊',emoji:'🍓',color:'#C0392B',bg:'#FDEDEC',
+    ice:['正常冰（100%）','少冰（50%）','微冰（30%）','去冰（0%）'],
+    sugar:['正常糖','八分糖','半糖','三分糖','一分糖','無糖'],
+    extras:[
+      {name:'紅富粉粿',price:10},{name:'波霸',price:10},
+      {name:'椰果',price:10},{name:'雙Q果',price:10},
+      {name:'波波',price:10},{name:'綠茶凍',price:10},
+      {name:'仙草凍',price:10},{name:'養樂多',price:10},
+      {name:'金絨芝芝',price:20},{name:'芝芝',price:20},
+    ],
+    cats:['飲中甜品（季節）','果粒茶系列','原味茶','濃醇系列','經典特調','鮮果茶飲','芝芝系列','寶石系列','鮮奶系列'],
+    menu:[
+      {cat:'飲中甜品（季節）',name:'楊枝甘露2.0',sizes:{L:85},rec:true,desc:'5~9月，碎冰沙',limited:true},
+      {cat:'飲中甜品（季節）',name:'芝芝芒果果粒',sizes:{L:90},rec:false,desc:'5~9月，碎冰沙',limited:true},
+      {cat:'飲中甜品（季節）',name:'芒果果粒波波',sizes:{L:85},rec:false,desc:'5~9月，碎冰沙',limited:true},
+      {cat:'飲中甜品（季節）',name:'酪梨芒果甘露',sizes:{L:85},rec:false,desc:'6~9月，細末沙',limited:true},
+      {cat:'飲中甜品（季節）',name:'蕃茄梅蜜',sizes:{M:70,L:100},rec:false,desc:'4~7月，冰沙',limited:true},
+      {cat:'飲中甜品（季節）',name:'蕃茄梅蜜波波',sizes:{M:80,L:110},rec:false,desc:'冰沙',limited:true},
+      {cat:'飲中甜品（季節）',name:'芝芝葡萄果粒',sizes:{L:85},rec:false,desc:'10~5月，冰沙',limited:true},
+      {cat:'飲中甜品（季節）',name:'葡萄果粒波波',sizes:{L:85},rec:false,desc:'10~5月，冰沙',limited:true},
+      {cat:'飲中甜品（季節）',name:'金絨芋泥鮮奶',sizes:{M:75,L:null},rec:false,desc:'11~3月，碎冰/熱',limited:true},
+      {cat:'飲中甜品（季節）',name:'芋泥波波鮮奶2.0',sizes:{M:65,L:null},rec:false,desc:'11~3月，碎冰/熱',limited:true},
+      {cat:'飲中甜品（季節）',name:'濃厚芋泥鮮奶',sizes:{M:65,L:null},rec:false,desc:'11~3月，碎冰/熱',limited:true},
+      {cat:'飲中甜品（季節）',name:'酪梨草莓甘露',sizes:{L:90},rec:false,desc:'2~3月，細末沙',limited:true},
+      {cat:'飲中甜品（季節）',name:'芝芝草莓果粒',sizes:{L:90},rec:false,desc:'2~3月',limited:true},
+      {cat:'飲中甜品（季節）',name:'草莓果粒波波',sizes:{L:90},rec:false,desc:'2~3月',limited:true},
+      {cat:'果粒茶系列',name:'香橙果粒茶',sizes:{L:75,瓶:105},rec:false,desc:'柳橙+百香'},
+      {cat:'果粒茶系列',name:'柳橙果粒茶',sizes:{L:70,瓶:100},rec:false,desc:'柳橙綠茶'},
+      {cat:'果粒茶系列',name:'葡萄柚果粒茶',sizes:{L:65,瓶:95},rec:false,desc:'葡萄柚綠茶'},
+      {cat:'果粒茶系列',name:'葡萄柚果粒蜜茶',sizes:{L:65,瓶:95},rec:false,desc:''},
+      {cat:'果粒茶系列',name:'柳橙芒果果粒茶',sizes:{L:75},rec:false,desc:'5~9月限定',limited:true},
+      {cat:'原味茶',name:'粉粿金萱',sizes:{L:40,瓶:55},rec:false,desc:'錦萱茶加台灣粉粿'},
+      {cat:'原味茶',name:'紅富烏龍',sizes:{L:35,瓶:50},rec:false,desc:'紅烏龍'},
+      {cat:'原味茶',name:'高山金萱茶',sizes:{L:30,瓶:45},rec:false,desc:''},
+      {cat:'原味茶',name:'翡翠綠茶',sizes:{L:30,瓶:45},rec:false,desc:''},
+      {cat:'原味茶',name:'錫蘭紅茶',sizes:{L:30,瓶:45},rec:false,desc:''},
+      {cat:'原味茶',name:'文山青茶',sizes:{L:30,瓶:45},rec:false,desc:''},
+      {cat:'原味茶',name:'古早味紅茶',sizes:{L:30,瓶:45},rec:false,desc:''},
+      {cat:'原味茶',name:'紅富雙Q',sizes:{L:45,瓶:60},rec:false,desc:'紅烏龍+波波椰凍'},
+      {cat:'原味茶',name:'金萱雙Q',sizes:{L:40,瓶:55},rec:false,desc:'錦萱茶+波波椰凍'},
+      {cat:'濃醇系列',name:'錫蘭奶茶',sizes:{L:50,瓶:75},rec:false,desc:''},
+      {cat:'濃醇系列',name:'鐵觀音奶茶',sizes:{L:50,瓶:75},rec:false,desc:''},
+      {cat:'濃醇系列',name:'波霸奶茶',sizes:{L:50,瓶:75},rec:false,desc:''},
+      {cat:'濃醇系列',name:'仙草凍奶茶',sizes:{L:50,瓶:75},rec:false,desc:''},
+      {cat:'濃醇系列',name:'玫瑰奶茶',sizes:{L:60,瓶:85},rec:false,desc:''},
+      {cat:'濃醇系列',name:'阿華田',sizes:{L:60,瓶:85},rec:false,desc:''},
+      {cat:'經典特調',name:'梅子冰茶',sizes:{L:35,瓶:50},rec:true,desc:'冷/熱'},
+      {cat:'經典特調',name:'梅子綠茶',sizes:{L:45},rec:false,desc:''},
+      {cat:'經典特調',name:'多多綠茶',sizes:{L:50,瓶:80},rec:false,desc:''},
+      {cat:'鮮果茶飲',name:'粉粿橙香紅茶',sizes:{L:75,瓶:105},rec:false,desc:'橙汁紅茶+台灣粉粿'},
+      {cat:'鮮果茶飲',name:'橙香紅富',sizes:{L:65,瓶:95},rec:false,desc:''},
+      {cat:'鮮果茶飲',name:'柚香紅富',sizes:{L:60,瓶:90},rec:false,desc:'葡萄柚+紅烏龍'},
+      {cat:'鮮果茶飲',name:'百香雙Q果',sizes:{L:60,瓶:80},rec:false,desc:''},
+      {cat:'鮮果茶飲',name:'百香綠茶',sizes:{L:55,瓶:75},rec:false,desc:''},
+      {cat:'鮮果茶飲',name:'百香多多',sizes:{L:60},rec:false,desc:''},
+      {cat:'鮮果茶飲',name:'翠翠橙橙',sizes:{L:60,瓶:90},rec:false,desc:'橙香茉莉'},
+      {cat:'鮮果茶飲',name:'粉粿松萃檸檬',sizes:{L:60},rec:false,desc:''},
+      {cat:'鮮果茶飲',name:'冰萃檸檬',sizes:{L:50},rec:false,desc:''},
+      {cat:'鮮果茶飲',name:'蜂蜜檸檬',sizes:{L:60},rec:false,desc:''},
+      {cat:'鮮果茶飲',name:'柚香翡翠',sizes:{L:55,瓶:85},rec:false,desc:''},
+      {cat:'芝芝系列',name:'芝芝金萱/錫蘭紅茶',sizes:{L:50},rec:false,desc:'冷/熱'},
+      {cat:'芝芝系列',name:'芝芝金蜜雙Q',sizes:{L:60},rec:false,desc:''},
+      {cat:'芝芝系列',name:'芝芝翡翠綠茶',sizes:{L:50},rec:false,desc:'冷/熱'},
+      {cat:'芝芝系列',name:'芝芝錫蘭奶茶',sizes:{L:65},rec:false,desc:''},
+      {cat:'芝芝系列',name:'芝芝阿華田',sizes:{L:80},rec:false,desc:'冷/熱'},
+      {cat:'寶石系列',name:'蕎麥綠寶石',sizes:{L:45,瓶:60},rec:false,desc:'無咖啡因，冷/熱'},
+      {cat:'鮮奶系列',name:'粉粿紅茶拿鐵',sizes:{L:65,瓶:95},rec:false,desc:''},
+      {cat:'鮮奶系列',name:'紅拿鐵',sizes:{L:65,瓶:95},rec:false,desc:''},
+      {cat:'鮮奶系列',name:'鐵觀音拿鐵',sizes:{L:65,瓶:95},rec:false,desc:'冷/熱'},
+      {cat:'鮮奶系列',name:'波霸紅茶拿鐵',sizes:{L:65,瓶:95},rec:false,desc:''},
+      {cat:'鮮奶系列',name:'仙草凍紅茶拿鐵',sizes:{L:65,瓶:95},rec:false,desc:'冷/熱'},
+      {cat:'鮮奶系列',name:'阿華田拿鐵',sizes:{L:65,瓶:95},rec:false,desc:'冷/熱'},
+      {cat:'鮮奶系列',name:'玫瑰紅茶拿鐵',sizes:{L:70,瓶:100},rec:false,desc:''},
+    ]
+  },
+  wuling: {
+    name:'五十嵐',emoji:'💛',color:'#1a56a0',bg:'#E8F0FA',
+    ice:['正常冰','少冰','微冰','去冰'],
+    sugar:['全糖','少糖','半糖','微糖','一分糖','無糖'],
+    extras:[],
+    cats:['找好茶','找奶茶（奶精）','找拿鐵（鮮奶）','找新鮮（無咖啡因）','找冰淇淋'],
+    menu:[
+      {cat:'找好茶',name:'茉莉綠茶',sizes:{M:25,L:30},rec:false,desc:''},
+      {cat:'找好茶',name:'阿薩姆紅茶',sizes:{M:25,L:30},rec:false,desc:''},
+      {cat:'找好茶',name:'四季春青茶',sizes:{M:25,L:30},rec:false,desc:''},
+      {cat:'找好茶',name:'黃金烏龍',sizes:{M:25,L:30},rec:false,desc:''},
+      {cat:'找好茶',name:'1號（四季春珍波椰）',sizes:{M:35,L:45},rec:true,desc:''},
+      {cat:'找好茶',name:'波霸綠/紅',sizes:{M:35,L:45},rec:false,desc:''},
+      {cat:'找好茶',name:'微檸檬紅/青',sizes:{M:35,L:45},rec:false,desc:''},
+      {cat:'找好茶',name:'檸檬綠/青',sizes:{M:40,L:55},rec:false,desc:''},
+      {cat:'找好茶',name:'梅の綠',sizes:{M:40,L:55},rec:false,desc:''},
+      {cat:'找好茶',name:'8冰綠',sizes:{M:40,L:55},rec:false,desc:''},
+      {cat:'找好茶',name:'多多綠',sizes:{M:40,L:55},rec:false,desc:''},
+      {cat:'找好茶',name:'旺來紅',sizes:{M:40,L:55},rec:false,desc:''},
+      {cat:'找好茶',name:'柚子紅',sizes:{M:40,L:55},rec:false,desc:''},
+      {cat:'找好茶',name:'鮮柚綠（季節限定）',sizes:{M:50,L:65},rec:false,desc:'4~8月、10~1月',limited:true},
+      {cat:'找奶茶（奶精）',name:'奶茶/奶綠',sizes:{M:40,L:55},rec:false,desc:''},
+      {cat:'找奶茶（奶精）',name:'烏龍奶',sizes:{M:40,L:55},rec:false,desc:''},
+      {cat:'找奶茶（奶精）',name:'珍珠奶茶',sizes:{M:40,L:55},rec:false,desc:''},
+      {cat:'找奶茶（奶精）',name:'波霸奶茶',sizes:{M:40,L:55},rec:false,desc:''},
+      {cat:'找奶茶（奶精）',name:'燕麥奶茶',sizes:{M:40,L:55},rec:false,desc:''},
+      {cat:'找奶茶（奶精）',name:'椰果奶茶',sizes:{M:40,L:55},rec:false,desc:''},
+      {cat:'找奶茶（奶精）',name:'阿華田',sizes:{M:45,L:60},rec:false,desc:''},
+      {cat:'找拿鐵（鮮奶）',name:'紅茶拿鐵',sizes:{M:50,L:65},rec:false,desc:''},
+      {cat:'找拿鐵（鮮奶）',name:'珍珠紅茶拿鐵',sizes:{M:50,L:65},rec:false,desc:''},
+      {cat:'找拿鐵（鮮奶）',name:'波霸紅茶拿鐵',sizes:{M:50,L:65},rec:false,desc:''},
+      {cat:'找拿鐵（鮮奶）',name:'燕麥紅茶拿鐵',sizes:{M:50,L:65},rec:false,desc:''},
+      {cat:'找拿鐵（鮮奶）',name:'椰果紅茶拿鐵',sizes:{M:50,L:65},rec:false,desc:''},
+      {cat:'找拿鐵（鮮奶）',name:'阿華田拿鐵',sizes:{M:55,L:75},rec:false,desc:''},
+      {cat:'找新鮮（無咖啡因）',name:'8冰茶',sizes:{M:40,L:55},rec:false,desc:'無咖啡因'},
+      {cat:'找新鮮（無咖啡因）',name:'柚子茶',sizes:{M:40,L:55},rec:false,desc:'無咖啡因'},
+      {cat:'找新鮮（無咖啡因）',name:'檸檬汁',sizes:{M:50,L:65},rec:false,desc:'無咖啡因'},
+      {cat:'找新鮮（無咖啡因）',name:'葡萄柚汁（季節）',sizes:{M:50,L:65},rec:false,desc:'4~8月、10~1月',limited:true},
+      {cat:'找新鮮（無咖啡因）',name:'金桔檸檬',sizes:{M:50,L:65},rec:false,desc:'無咖啡因'},
+      {cat:'找新鮮（無咖啡因）',name:'檸檬梅汁',sizes:{M:50,L:65},rec:false,desc:'無咖啡因'},
+      {cat:'找新鮮（無咖啡因）',name:'檸檬多多',sizes:{M:55,L:75},rec:false,desc:'無咖啡因'},
+      {cat:'找新鮮（無咖啡因）',name:'葡萄柚多多（季節）',sizes:{M:55,L:75},rec:false,desc:'4~8月、10~1月',limited:true},
+      {cat:'找冰淇淋',name:'冰淇淋紅茶',sizes:{M:40,L:55},rec:false,desc:''},
+      {cat:'找冰淇淋',name:'芒果青',sizes:{M:40,L:55},rec:false,desc:''},
+      {cat:'找冰淇淋',name:'荔枝烏龍',sizes:{M:40,L:55},rec:false,desc:''},
+      {cat:'找冰淇淋',name:'冰淇淋奶茶',sizes:{M:50,L:65},rec:false,desc:''},
+      {cat:'找冰淇淋',name:'冰淇淋紅茶拿鐵',sizes:{M:55,L:75},rec:false,desc:''},
+    ]
+  },
+  presotea: {
+    name:'鮮茶道',emoji:'🌿',color:'#2d7a4f',bg:'#E8F5EE',
+    ice:['正常冰','少冰','薄冰','去冰','常溫','溫','溫熱'],
+    sugar:['全糖','7分糖','5分糖','3分糖','1分糖','無糖'],
+    extras:[
+      {name:'珍珠',price:10},{name:'椰果',price:10},
+      {name:'寒天',price:10},{name:'QQ',price:10},
+      {name:'荔枝QQ',price:10},{name:'仙草凍',price:10},
+      {name:'小紫藤',price:10},{name:'蘆薈',price:10},
+      {name:'紅豆',price:10},
+      {name:'熊貓（珍珠+寒天）',price:15},{name:'白蘿蔔凍',price:20},
+    ],
+    cats:['奶茶繽紛樂','鮮奶系列','奶蓋系列','果然纖滋味','特等茶','無咖啡因','雨林聯盟認證茶葉','鮮淬茶','季節限定'],
+    menu:[
+      {cat:'奶茶繽紛樂',name:'熊貓黑糖珍奶茶',sizes:{L:60,XL:95},rec:true,desc:''},
+      {cat:'奶茶繽紛樂',name:'琥珀奶茶',sizes:{L:40},rec:false,desc:''},
+      {cat:'奶茶繽紛樂',name:'茉香奶茶',sizes:{L:40},rec:false,desc:''},
+      {cat:'奶茶繽紛樂',name:'伯爵奶茶',sizes:{L:45},rec:false,desc:''},
+      {cat:'奶茶繽紛樂',name:'焙茶烤奶',sizes:{L:45},rec:false,desc:''},
+      {cat:'奶茶繽紛樂',name:'沖繩黑糖風味奶茶',sizes:{L:45,XL:80},rec:false,desc:''},
+      {cat:'奶茶繽紛樂',name:'珍珠奶茶',sizes:{L:50,XL:85},rec:false,desc:''},
+      {cat:'奶茶繽紛樂',name:'仙草凍奶茶',sizes:{L:50,XL:85},rec:false,desc:''},
+      {cat:'奶茶繽紛樂',name:'布丁奶茶',sizes:{L:55},rec:false,desc:''},
+      {cat:'奶茶繽紛樂',name:'紅豆玄米奶茶',sizes:{L:55},rec:false,desc:''},
+      {cat:'鮮奶系列',name:'聖塔路黑可可',sizes:{L:50,XL:85},rec:false,desc:''},
+      {cat:'鮮奶系列',name:'抹茶拿鐵',sizes:{L:55,XL:90},rec:false,desc:''},
+      {cat:'鮮奶系列',name:'紅茶拿鐵',sizes:{L:55,XL:90},rec:false,desc:''},
+      {cat:'鮮奶系列',name:'綠茶拿鐵',sizes:{L:55,XL:90},rec:false,desc:''},
+      {cat:'鮮奶系列',name:'抹茶紅豆珍珠',sizes:{L:60,XL:95},rec:true,desc:''},
+      {cat:'鮮奶系列',name:'伯爵拿鐵',sizes:{L:60,XL:95},rec:false,desc:''},
+      {cat:'奶蓋系列',name:'琥珀奶蓋',sizes:{L:45},rec:false,desc:''},
+      {cat:'奶蓋系列',name:'焙茶奶蓋',sizes:{L:50},rec:true,desc:''},
+      {cat:'奶蓋系列',name:'白桃風味烏龍奶蓋',sizes:{L:55},rec:false,desc:''},
+      {cat:'果然纖滋味',name:'招牌水果茶',sizes:{L:65},rec:true,desc:''},
+      {cat:'果然纖滋味',name:'鮮果雙Q綠茶',sizes:{L:60,XL:95},rec:false,desc:''},
+      {cat:'果然纖滋味',name:'墨丁冰茶',sizes:{L:45,XL:80},rec:false,desc:''},
+      {cat:'果然纖滋味',name:'荔枝QQ金萱',sizes:{L:40,XL:75},rec:false,desc:''},
+      {cat:'果然纖滋味',name:'梅果綠茶',sizes:{L:40},rec:false,desc:''},
+      {cat:'果然纖滋味',name:'養樂多綠茶',sizes:{L:45},rec:false,desc:''},
+      {cat:'果然纖滋味',name:'鳳梨清茶',sizes:{L:55},rec:true,desc:''},
+      {cat:'果然纖滋味',name:'芭樂檸檬玉露煎茶',sizes:{L:55},rec:false,desc:''},
+      {cat:'果然纖滋味',name:'橙香金萱',sizes:{L:60},rec:false,desc:''},
+      {cat:'特等茶',name:'阿里山里佳甘露',sizes:{L:45},rec:true,desc:''},
+      {cat:'特等茶',name:'日月潭紅玉',sizes:{L:45},rec:true,desc:''},
+      {cat:'無咖啡因',name:'黑糖珍珠撞奶',sizes:{M:50,L:60},rec:true,desc:''},
+      {cat:'無咖啡因',name:'黑糖珍珠厚鮮奶',sizes:{L:80},rec:false,desc:''},
+      {cat:'無咖啡因',name:'水晶冬瓜茶',sizes:{L:35,XL:70},rec:false,desc:''},
+      {cat:'無咖啡因',name:'檸檬CC',sizes:{L:40,XL:75},rec:false,desc:''},
+      {cat:'無咖啡因',name:'藍莓果茶',sizes:{L:45},rec:false,desc:''},
+      {cat:'無咖啡因',name:'鮮桔檸檬飲',sizes:{L:50,XL:85},rec:false,desc:''},
+      {cat:'無咖啡因',name:'冬瓜檸檬',sizes:{L:55,XL:90},rec:false,desc:''},
+      {cat:'無咖啡因',name:'蘆薈好蜜',sizes:{L:50,XL:85},rec:false,desc:''},
+      {cat:'無咖啡因',name:'蜂蜜檸好',sizes:{L:60,XL:95},rec:false,desc:''},
+      {cat:'無咖啡因',name:'紅心芭樂梅',sizes:{L:60},rec:false,desc:''},
+      {cat:'無咖啡因',name:'紅心芭樂汁',sizes:{L:60},rec:false,desc:''},
+      {cat:'無咖啡因',name:'橙美荔',sizes:{L:60},rec:false,desc:''},
+      {cat:'無咖啡因',name:'薑汁撞奶',sizes:{L:65},rec:false,desc:''},
+      {cat:'無咖啡因',name:'黑糖薑茶/桂圓紅棗茶',sizes:{L:55},rec:false,desc:''},
+      {cat:'無咖啡因',name:'鳳梨冰鑽',sizes:{L:60,XL:95},rec:false,desc:''},
+      {cat:'無咖啡因',name:'青梅冰鑽',sizes:{L:55,XL:90},rec:false,desc:''},
+      {cat:'雨林聯盟認證茶葉',name:'四季春/蜜香紅茶',sizes:{L:35},rec:false,desc:''},
+      {cat:'雨林聯盟認證茶葉',name:'玉露煎茶',sizes:{L:35},rec:false,desc:''},
+      {cat:'雨林聯盟認證茶葉',name:'東方美人茶',sizes:{L:35},rec:true,desc:''},
+      {cat:'雨林聯盟認證茶葉',name:'蜜香果茶',sizes:{L:45},rec:false,desc:''},
+      {cat:'雨林聯盟認證茶葉',name:'香檳烏龍',sizes:{L:55},rec:false,desc:''},
+      {cat:'雨林聯盟認證茶葉',name:'寒天四季奶青',sizes:{L:60},rec:false,desc:''},
+      {cat:'鮮淬茶',name:'古香烏龍',sizes:{L:25,XL:55},rec:false,desc:''},
+      {cat:'鮮淬茶',name:'頂級茉莉綠茶',sizes:{L:25,XL:55},rec:false,desc:''},
+      {cat:'鮮淬茶',name:'琥珀紅茶',sizes:{L:25,XL:55},rec:false,desc:''},
+      {cat:'鮮淬茶',name:'阿里山冰茶',sizes:{L:30,XL:60},rec:false,desc:''},
+      {cat:'鮮淬茶',name:'文山清茶',sizes:{L:30,XL:60},rec:false,desc:''},
+      {cat:'鮮淬茶',name:'烏龍綠茶',sizes:{L:30,XL:60},rec:false,desc:''},
+      {cat:'鮮淬茶',name:'伯爵茶',sizes:{L:30,XL:60},rec:false,desc:''},
+      {cat:'鮮淬茶',name:'茶花綠茶',sizes:{L:30,XL:60},rec:false,desc:''},
+      {cat:'鮮淬茶',name:'炭燒焙茶',sizes:{L:30,XL:60},rec:false,desc:''},
+      {cat:'鮮淬茶',name:'日式玄米茶',sizes:{L:30,XL:60},rec:false,desc:''},
+      {cat:'鮮淬茶',name:'鮮露金萱茶',sizes:{L:30,XL:60},rec:false,desc:''},
+      {cat:'鮮淬茶',name:'凍頂烏龍茶',sizes:{L:35,XL:65},rec:false,desc:''},
+      {cat:'季節限定',name:'翠綠檸檬冰鑽',sizes:{L:55,XL:90},rec:false,desc:'',limited:true},
+      {cat:'季節限定',name:'可可冰鑽',sizes:{L:55,XL:90},rec:false,desc:'',limited:true},
+      {cat:'季節限定',name:'抹茶冰鑽',sizes:{L:55,XL:90},rec:false,desc:'',limited:true},
+    ]
+  }
+};
+
+// ============================================================
+// STATE & FIREBASE INIT
+// ============================================================
+let currentShop = null;
+let activeCat = '';
+let orders = [];
+let editingId = null;
+let curDrink = null;
+let selSize = '';
+let selIce = '';
+let selSugar = '';
+let selExtras = [];
+let selQty = 1;
+
+const SHOP_COLORS = {
+  kebuke:'#0F6E56', macu:'#C0392B', wuling:'#1a56a0', presotea:'#2d7a4f'
+};
+
+// 🌟【請替換這裡】將你的 Firebase 設定貼到這裡！
+const firebaseConfig = {
+  apiKey: "AIzaSyBKm9HomsjBQqtRBqgv1rcKOkXzYT0miSM",
+  authDomain: "beverage-order-system-839f9.firebaseapp.com",
+  projectId: "beverage-order-system-839f9",
+  storageBucket: "beverage-order-system-839f9.firebasestorage.app",
+  databaseURL: "https://beverage-order-system-839f9-default-rtdb.firebaseio.com/",
+  messagingSenderId: "984834712773",
+  appId: "1:984834712773:web:d8feeffb775f551272bcac",
+  measurementId: "G-D5B2VRN5Q9"
+};
+
+
+// 初始化 Firebase
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const ordersRef = db.ref('orders');
+
+// 即時監聽雲端資料庫變更 (同步更新畫面)
+ordersRef.on('value', (snapshot) => {
+  orders = []; 
+  snapshot.forEach((childSnapshot) => {
+    const data = childSnapshot.val();
+    data.id = childSnapshot.key; 
+    data.extras = data.extras || []; 
+    orders.push(data);
+  });
+  renderOrders(); 
+});
+
+// ============================================================
+// TIME LOCK LOGIC
+// ============================================================
+let isLocked = false;
+
+function checkTimeLock() {
+  const deadlineInput = document.getElementById('deadlineTime').value;
+  const lockStatus = document.getElementById('lockStatus');
+  
+  if (!deadlineInput) {
+    isLocked = false;
+    lockStatus.textContent = '';
+    document.getElementById('menuArea').style.pointerEvents = 'auto';
+    document.getElementById('menuArea').style.opacity = '1';
+    return;
+  }
+
+  const now = new Date();
+  const currentHours = now.getHours().toString().padStart(2, '0');
+  const currentMinutes = now.getMinutes().toString().padStart(2, '0');
+  const currentTimeStr = `${currentHours}:${currentMinutes}`;
+
+  if (currentTimeStr >= deadlineInput) {
+    isLocked = true;
+    lockStatus.textContent = '⛔ 已過收單時間，停止點餐';
+    document.getElementById('menuArea').style.pointerEvents = 'none';
+    document.getElementById('menuArea').style.opacity = '0.5';
+    document.querySelectorAll('.bedit, .bdel').forEach(btn => btn.style.display = 'none');
+  } else {
+    isLocked = false;
+    lockStatus.textContent = `(倒數中，${deadlineInput} 結單)`;
+    document.getElementById('menuArea').style.pointerEvents = 'auto';
+    document.getElementById('menuArea').style.opacity = '1';
+    document.querySelectorAll('.bedit, .bdel').forEach(btn => btn.style.display = 'inline-block');
+  }
+}
+
+// 每 10 秒自動檢查一次時間鎖定狀態
+setInterval(checkTimeLock, 10000);
+
+
+// ============================================================
+// RENDER SHOPS
+// ============================================================
+function renderShops(){
+  const g = document.getElementById('shopGrid');
+  g.innerHTML = Object.entries(SHOPS).map(([key,s])=>`
+    <div class="shop-card${currentShop===key?' active':''}"
+         style="--shop-color:${s.color};--shop-bg:${s.bg}"
+         onclick="selectShop('${key}')">
+      <span class="shop-emoji">${s.emoji}</span>
+      <div class="shop-name">${s.name}</div>
+    </div>`).join('');
+}
+
+function selectShop(key){
+  currentShop = key;
+  activeCat = SHOPS[key].cats[0];
+  renderShops();
+  document.getElementById('menuArea').style.display='block';
+  renderCats();
+  renderMenu();
+}
+
+// ============================================================
+// RENDER CATS & MENU
+// ============================================================
+function renderCats(){
+  const s = SHOPS[currentShop];
+  document.getElementById('catTabs').innerHTML =
+    ['全部',...s.cats].map(c=>`<button class="cat-tab${c===activeCat?' active':''}"
+      style="${c===activeCat?`--shop-active-color:${s.color}`:''}"
+      onclick="setCat('${c}',this)">${c}</button>`).join('');
+}
+
+function setCat(c,btn){
+  activeCat=c;
+  document.querySelectorAll('.cat-tab').forEach(b=>{b.classList.remove('active');b.style.removeProperty('--shop-active-color');});
+  btn.classList.add('active');
+  btn.style.setProperty('--shop-active-color', SHOPS[currentShop].color);
+  renderMenu();
+}
+
+function renderMenu(){
+  const s = SHOPS[currentShop];
+  const items = activeCat==='全部' ? s.menu : s.menu.filter(m=>m.cat===activeCat);
+  document.getElementById('menuGrid').innerHTML = items.map(item=>{
+    const szKeys = Object.keys(item.sizes);
+    const priceStr = szKeys.map(k=>`${k} $${item.sizes[k]??'-'}`).join(' ／ ');
+    return `<div class="drink-card${item.rec?' rec':''}"
+        style="--shop-active-color:${s.color};--shop-bg:${s.bg}"
+        onclick="openModal('${item.name.replace(/'/g,"\\'")}')">
+      ${item.limited?`<div class="limited-badge">🍂 限定</div>`:''}
+      <div class="drink-name">${item.name}</div>
+      <div class="drink-price" style="color:${s.color}">${priceStr}</div>
+      <div class="drink-desc">${item.desc}</div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function openModal(name, editId){
+  // 檢查時間鎖定狀態
+  if (isLocked) {
+    showToast('⚠️ 已超過收單時間，無法新增或修改訂單！');
+    return;
+  }
+
+  const s = SHOPS[currentShop];
+  curDrink = s.menu.find(m=>m.name===name);
+  if(!curDrink) return;
+
+  if(editId !== undefined){
+    editingId = editId;
+    const existing = orders.find(o=>o.id===editId);
+    selSize = existing.size;
+    selIce = existing.ice;
+    selSugar = existing.sugar;
+    selExtras = [...existing.extras];
+    selQty = existing.qty||1;
+    document.getElementById('mName').value = existing.name;
+    document.getElementById('mNote').value = existing.note;
+    document.getElementById('confirmBtn').textContent = '更新訂單';
+  } else {
+    editingId = null;
+    const szKeys = Object.keys(curDrink.sizes).filter(k=>curDrink.sizes[k]!=null);
+    selSize = szKeys[szKeys.length-1];
+    selIce = s.ice[0];
+    selSugar = s.sugar[0];
+    selExtras = [];
+    selQty = 1;
+    document.getElementById('mName').value = '';
+    document.getElementById('mNote').value = '';
+    document.getElementById('confirmBtn').textContent = '加入訂單';
+  }
+
+  document.getElementById('mdDrink').textContent = curDrink.name;
+  document.getElementById('mdShop').textContent = s.name;
+  document.getElementById('mdShop').style.color = s.color;
+  renderModalOpts();
+  document.getElementById('overlay').classList.add('show');
+  setTimeout(()=>document.getElementById('mName').focus(), 80);
+}
+
+function openEditModal(id){
+  const o = orders.find(x=>x.id===id);
+  if(!o) return;
+  if(currentShop !== o.shopKey){
+    currentShop = o.shopKey;
+    activeCat = SHOPS[currentShop].cats[0];
+    renderShops();
+    document.getElementById('menuArea').style.display='block';
+    renderCats();
+    renderMenu();
+  }
+  openModal(o.drink, id);
+}
+
+function renderModalOpts(){
+  const s = SHOPS[currentShop];
+  const szKeys = Object.keys(curDrink.sizes);
+  const cols = szKeys.length;
+  document.getElementById('sizeRow').style.gridTemplateColumns = `repeat(${cols},1fr)`;
+  document.getElementById('sizeRow').innerHTML = szKeys.map(k=>{
+    const p = curDrink.sizes[k];
+    const dis = p==null;
+    return `<div class="size-btn${dis?' disabled':selSize===k?' sel':''}"
+        onclick="${dis?'':` selSizeBtn('${k}',this)`}">
+      <div class="sz">${k}</div>
+      <div class="sp" style="color:${s.color}">${dis?'不供應':'$'+p}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('qtyVal').textContent = selQty;
+  updateModalPrice();
+
+  document.getElementById('iceGrp').innerHTML = s.ice.map(i=>
+    `<button class="opt-btn${i===selIce?' sel':''}" onclick="selOpt('ice','${i}',this)">${i}</button>`
+  ).join('');
+  document.getElementById('sugarGrp').innerHTML = s.sugar.map(sg=>
+    `<button class="opt-btn${sg===selSugar?' sel':''}" onclick="selOpt('sugar','${sg}',this)">${sg}</button>`
+  ).join('');
+
+  const exSection = document.getElementById('extrasSection');
+  if(s.extras && s.extras.length > 0){
+    exSection.style.display='block';
+    document.getElementById('extrasTitle').textContent = '➕ 加料（可複選）';
+    document.getElementById('extGrid').innerHTML = s.extras.map(e=>
+      `<button class="ext-chip${selExtras.includes(e.name)?' sel':''}" onclick="togExt('${e.name}',this)">${e.name} +$${e.price}</button>`
+    ).join('');
+  } else {
+    exSection.style.display='none';
+  }
+}
+
+function updateModalPrice(){
+  const p = curDrink.sizes[selSize];
+  const s = SHOPS[currentShop];
+  const ep = selExtras.reduce((sum,en)=>{
+    const ex = s.extras.find(e=>e.name===en);
+    return ex ? sum+ex.price : sum;
+  },0);
+  const total = (p||0)+ep;
+  const ep_str = ep ? ` + 加料 $${ep}` : '';
+  const qty_str = selQty > 1 ? ` × ${selQty} = $${total*selQty}` : '';
+  document.getElementById('mdPrice').textContent = `${selSize} $${p??'-'}${ep_str}${qty_str}`;
+}
+
+function selSizeBtn(sz, btn){
+  selSize=sz;
+  document.querySelectorAll('#sizeRow .size-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  updateModalPrice();
+}
+function selOpt(type,val,btn){
+  if(type==='ice'){selIce=val;document.querySelectorAll('#iceGrp .opt-btn').forEach(b=>b.classList.remove('sel'));}
+  else{selSugar=val;document.querySelectorAll('#sugarGrp .opt-btn').forEach(b=>b.classList.remove('sel'));}
+  btn.classList.add('sel');
+}
+function togExt(name,btn){
+  if(selExtras.includes(name)){selExtras=selExtras.filter(x=>x!==name);btn.classList.remove('sel');}
+  else{selExtras.push(name);btn.classList.add('sel');}
+  updateModalPrice();
+}
+function changeQty(d){
+  selQty = Math.max(1, selQty+d);
+  document.getElementById('qtyVal').textContent = selQty;
+  updateModalPrice();
+}
+
+function handleOverlayClick(e){ if(e.target===document.getElementById('overlay')) closeModalDirect(); }
+function closeModalDirect(){ document.getElementById('overlay').classList.remove('show'); }
+
+function confirmOrder(){
+  const name = document.getElementById('mName').value.trim();
+  if(!name){ document.getElementById('mName').focus(); showToast('⚠️ 請輸入姓名'); return; }
+  const note = document.getElementById('mNote').value.trim();
+  const s = SHOPS[currentShop];
+  const baseP = curDrink.sizes[selSize]||0;
+  const ep = selExtras.reduce((sum,en)=>{
+    const ex = s.extras.find(e=>e.name===en);
+    return ex ? sum+ex.price : sum;
+  },0);
+  const unitPrice = baseP+ep;
+
+  // 準備推送到 Firebase 的訂單資料
+  const orderData = {
+    shopKey:currentShop, shopName:s.name, shopColor:s.color, shopEmoji:s.emoji,
+    name, drink:curDrink.name, size:selSize, ice:selIce, sugar:selSugar,
+    extras:[...selExtras], note, unitPrice, qty:selQty, price:unitPrice*selQty
+  };
+
+  if(editingId !== null){
+    // 更新 Firebase 節點資料
+    db.ref('orders/' + editingId).update(orderData)
+      .then(() => showToast(`✓ 已更新 ${name} 的 ${curDrink.name}`));
+  } else {
+    // 新增資料到 Firebase
+    ordersRef.push(orderData)
+      .then(() => showToast(`✓ 已加入 ${name} 的 ${curDrink.name}`));
+  }
+  closeModalDirect();
+}
+
+// ============================================================
+// RENDER ORDERS
+// ============================================================
+function deleteOrder(id){ 
+  if(confirm('確定要刪除這筆訂單嗎？')) {
+    db.ref('orders/' + id).remove(); 
+  }
+}
+
+function renderOrders(){
+  const el = document.getElementById('orderList');
+  if(!orders.length){
+    el.innerHTML='<div class="empty">👆 選擇飲料店並點飲品開始點餐</div>';
+    document.getElementById('summaryWrap').style.display='none';
+    updateDelivery(); return;
+  }
+  el.innerHTML = orders.map(o=>{
+    const tags=[o.size, o.ice, o.sugar, ...o.extras].join('・');
+    const qtyStr = o.qty>1 ? ` ×${o.qty}` : '';
+    // 注意：這邊使用 '${o.id}' 將 Firebase 的字串 id 包起來
+    return `<div class="order-row">
+      <div class="av" style="background:${o.shopColor}">${o.name.slice(0,1)}</div>
+      <div>
+        <div class="on">${o.name}・${o.drink}${qtyStr}</div>
+        <div class="od">${tags}${o.note?' ✦ '+o.note:''}</div>
+        <div class="shop-badge" style="background:${o.shopColor}22;color:${o.shopColor}">${o.shopEmoji} ${o.shopName}</div>
+      </div>
+      <div class="op">$${o.price}</div>
+      <button class="bedit" onclick="openEditModal('${o.id}')" title="修改">✏️</button>
+      <button class="bdel" onclick="deleteOrder('${o.id}')" title="刪除">✕</button>
+    </div>`;
+  }).join('');
+  
+  // 重新檢查一次時間鎖定，確保如果中途跨過時間，按鈕會隨之消失
+  checkTimeLock();
+  renderSummary();
+  updateDelivery();
+}
+
+function renderSummary(){
+  document.getElementById('summaryWrap').style.display='block';
+  const total = orders.reduce((s,o)=>s+o.price,0);
+  const byShop = {};
+  orders.forEach(o=>{
+    if(!byShop[o.shopName]) byShop[o.shopName]={c:0,t:0,emoji:o.shopEmoji};
+    byShop[o.shopName].c++; byShop[o.shopName].t+=o.price;
+  });
+  const kinds = new Set(orders.map(o=>o.drink)).size;
+  document.getElementById('metGrid').innerHTML=`
+    <div class="met"><div class="ml">總人數</div><div class="mv">${orders.length} 人</div></div>
+    <div class="met"><div class="ml">飲品種類</div><div class="mv">${kinds} 種</div></div>
+    <div class="met"><div class="ml">訂單總額</div><div class="mv" style="color:#2d7a4f">$${total}</div></div>`;
+  document.getElementById('bkDiv').innerHTML = Object.entries(byShop).map(([sn,v])=>
+    `<div class="bkr"><span>${v.emoji} ${sn}（${v.c}杯）</span><span>$${v.t}</span></div>`
+  ).join('');
+  document.getElementById('totAm').textContent = '$'+total;
+  document.getElementById('printMeta').textContent =
+    `列印時間：${new Date().toLocaleString('zh-TW')} 總金額：$${total}`;
+}
+
+function updateDelivery(){
+  const min = parseInt(document.getElementById('minOrder').value)||0;
+  const total = orders.reduce((s,o)=>s+o.price,0);
+  const pct = min>0 ? Math.min(100,Math.round(total/min*100)) : 100;
+  document.getElementById('df').style.width = pct+'%';
+  const st = document.getElementById('ds');
+  if(total>=min&&min>0){st.textContent='✓ 達標';st.style.color='#2d7a4f';}
+  else if(min>0){st.textContent='差 $'+(min-total);st.style.color='#c47a00';}
+  else{st.textContent='—';st.style.color='var(--text3)';}
+}
+
+// ============================================================
+// COPY / LINE
+// ============================================================
+function buildOrderText(){
+  const total = orders.reduce((s,o)=>s+o.price,0);
+  const byShop = {};
+  orders.forEach(o=>{
+    if(!byShop[o.shopName]) byShop[o.shopName]=[];
+    byShop[o.shopName].push(o);
+  });
+  let txt = `🧋 辦公室飲料訂單\n${'─'.repeat(22)}\n`;
+  Object.entries(byShop).forEach(([sn,arr])=>{
+    txt += `\n${arr[0].shopEmoji} ${sn}\n`;
+    arr.forEach(o=>{
+      const tags=[o.size,o.ice,o.sugar,...o.extras].join('・');
+      const qty = o.qty>1?` ×${o.qty}`:'';
+      txt+=`  ${o.name}・${o.drink}${qty}（${tags}）$${o.price}${o.note?' ✦'+o.note:''}\n`;
+    });
+    txt+=`  小計：$${arr.reduce((s,o)=>s+o.price,0)}\n`;
+  });
+  txt += `\n${'─'.repeat(22)}\n💰 總金額：$${total}\n`;
+  txt += `📅 ${new Date().toLocaleString('zh-TW')}`;
+  return txt;
+}
+
+function copyLine(){
+  const txt = buildOrderText();
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(txt).then(()=>showToast('✓ 已複製！可貼到 LINE'));
+  } else {
+    const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
+    showToast('✓ 已複製！');
+  }
+}
+
+function copyLineMsg(){
+  const txt = buildOrderText();
+  const encoded = encodeURIComponent(txt);
+  const lineUrl = `https://line.me/R/msg/text/?${encoded}`;
+  window.open(lineUrl,'_blank');
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// keyboard
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') closeModalDirect();
+});
+
+// init
+renderShops();
+checkTimeLock(); // 載入時先檢查一次時間
+</script>
+</body>
+</html>
